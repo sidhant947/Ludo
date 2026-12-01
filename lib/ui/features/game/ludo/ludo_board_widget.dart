@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import '../../../../logic/ludo_game_controller.dart';
 import '../../../../models/ludo_models.dart';
@@ -144,8 +144,13 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProv
     }
 
     final widgets = <Widget>[];
+    final sortedTokens = [...tokens]..sort((a, b) {
+      final aMovable = isHuman && !widget.controller.isMoving && movable.contains(a) ? 1 : 0;
+      final bMovable = isHuman && !widget.controller.isMoving && movable.contains(b) ? 1 : 0;
+      return aMovable.compareTo(bMovable);
+    });
 
-    for (final token in tokens) {
+    for (final token in sortedTokens) {
       final (x, y) = token.getPosition();
       final posKey = '${x.toStringAsFixed(1)}_${y.toStringAsFixed(1)}';
       final group = cellGroups[posKey] ?? [token];
@@ -183,29 +188,32 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProv
           top: isLifted ? top - (cellSize * 0.22) : top,
           width: tokenWidth,
           height: tokenHeight,
-          child: GestureDetector(
-            onTap: canMove ? () {
-              HapticService.light();
-              widget.controller.moveToken(token);
-            } : null,
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedBuilder(
-              animation: _animController,
-              builder: (context, child) {
-                final scale = isLifted
-                    ? 1.22
-                    : (canMove ? 1.0 + (_animController.value * 0.12) : 1.0);
-                return Transform.scale(
-                  scale: scale,
-                  child: _TokenVisual(
-                    token: token,
-                    isMovable: canMove,
-                    isLifted: isLifted,
-                    width: tokenWidth,
-                    height: tokenHeight,
-                  ),
-                );
-              },
+          child: IgnorePointer(
+            ignoring: !canMove,
+            child: GestureDetector(
+              onTap: canMove ? () {
+                HapticService.light();
+                widget.controller.moveToken(token);
+              } : null,
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedBuilder(
+                animation: _animController,
+                builder: (context, child) {
+                  final scale = isLifted
+                      ? 1.22
+                      : (canMove ? 1.0 + (_animController.value * 0.12) : 1.0);
+                  return Transform.scale(
+                    scale: scale,
+                    child: _TokenVisual(
+                      token: token,
+                      isMovable: canMove,
+                      isLifted: isLifted,
+                      width: tokenWidth,
+                      height: tokenHeight,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),

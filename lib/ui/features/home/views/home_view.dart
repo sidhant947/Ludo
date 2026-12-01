@@ -1,8 +1,10 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../logic/ludo_game_controller.dart';
 import '../../../../models/ludo_models.dart';
+import '../../../../services/storage_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tangible_widgets.dart';
 import '../../game/ludo/ludo_game_screen.dart';
@@ -18,6 +20,33 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   int _humanCount = 1;
   int _botCount = 3;
+  Map<String, dynamic>? _savedGame;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedGame();
+  }
+
+  Future<void> _loadSavedGame() async {
+    final saved = await StorageService.loadGameState();
+    if (mounted) {
+      setState(() => _savedGame = saved);
+    }
+  }
+
+  Future<void> _resumeMatch() async {
+    final saved = _savedGame;
+    if (saved == null) return;
+    final controller = LudoGameController.fromJson(saved);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LudoGameScreen(controller: controller),
+      ),
+    );
+    _loadSavedGame();
+  }
 
   void _setHumanCount(int count) {
     setState(() {
@@ -49,8 +78,8 @@ class _HomeViewState extends State<HomeView> {
         return _GameSetupDialog(
           humanCount: _humanCount,
           botCount: _botCount,
-          onStartMatch: (activePlayers, playerTypes, playerNames) {
-            Navigator.push(
+          onStartMatch: (activePlayers, playerTypes, playerNames) async {
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => LudoGameScreen(
@@ -62,6 +91,7 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
             );
+            _loadSavedGame();
           },
         );
       },
@@ -235,6 +265,23 @@ class _HomeViewState extends State<HomeView> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      if (_savedGame != null) ...[
+                        TangibleButton(
+                          height: 56,
+                          color: colors.butter,
+                          bevelColor: colors.butterBevel,
+                          onPressed: _resumeMatch,
+                          child: Text(
+                            'Resume Game',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: colors.butterText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       TangibleButton(
                         height: 56,
                         color: colors.mint,

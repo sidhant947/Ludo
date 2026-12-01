@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../logic/ludo_game_controller.dart';
 import '../../../../models/ludo_models.dart';
@@ -288,112 +288,24 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
     );
   }
 
-  void _confirmExit() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        final colors = dialogContext.colors;
-        final l10n = AppLocalizations.of(dialogContext)!;
-
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: TangibleCard(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.leaveGameTitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: colors.text,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.leaveGameMessage,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TangibleButton(
-                        height: 46,
-                        color: colors.card,
-                        bevelColor: colors.bevel,
-                        elevation: 3,
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: Text(
-                          l10n.stay,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: colors.text,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TangibleButton(
-                        height: 46,
-                        color: colors.peach,
-                        bevelColor: colors.peachBevel,
-                        elevation: 3,
-                        onPressed: () {
-                          Navigator.pop(dialogContext);
-                          Navigator.pop(context);
-                        },
-                        child: Text(
-                          l10n.leave,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: colors.peachText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmExit();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          leadingWidth: 70,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 16),
-            child: Center(
-              child: TangibleIconButton(
-                icon: Icons.arrow_back_rounded,
-                onPressed: _confirmExit,
-              ),
+    return Scaffold(
+      appBar: AppBar(
+        leadingWidth: 70,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: TangibleIconButton(
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
+      ),
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -434,8 +346,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
             },
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildYardAttachedDice(LudoPlayer player, double width, AppColors colors) {
@@ -576,6 +487,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
       ),
     );
   }
+
 
 }
 

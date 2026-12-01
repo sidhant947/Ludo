@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/ludo_models.dart';
 import '../services/audio_service.dart';
 import '../services/haptic_service.dart';
+import '../services/storage_service.dart';
 
 class LudoGameController extends ChangeNotifier {
   LudoGameController({
@@ -25,6 +26,7 @@ class LudoGameController extends ChangeNotifier {
       customPlayerTypes: playerTypes,
       customPlayerNames: playerNames,
     );
+    StorageService.saveGameState(toJson());
   }
 
   late int humanCount;
@@ -424,6 +426,93 @@ class LudoGameController extends ChangeNotifier {
     _isRolling = false;
     _movableTokens = [];
     notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (!_isDisposed && !_isRolling && !_isMoving) {
+      if (_isGameOver) {
+        StorageService.clearGameState();
+      } else {
+        StorageService.saveGameState(toJson());
+      }
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+    'humanCount': humanCount,
+    'botCount': botCount,
+    'activePlayers': activePlayers.map((p) => p.name).toList(),
+    'playerTypes': playerTypes.map((k, v) => MapEntry(k.name, v.name)),
+    'playerNames': playerNames.map((k, v) => MapEntry(k.name, v)),
+    'tokens': allTokens.map((t) => {'id': t.id, 'player': t.player.name, 'step': t.step}).toList(),
+    'playerDice': playerDice.map((k, v) => MapEntry(k.name, v)),
+    'currentPlayerIndex': _currentPlayerIndex,
+    'currentDice': _currentDice,
+    'canRoll': _canRoll,
+    'consecutiveSixes': _consecutiveSixes,
+    'finishedRankings': _finishedRankings.map((p) => p.name).toList(),
+    'isGameOver': _isGameOver,
+    'winner': _winner?.name,
+  };
+
+  factory LudoGameController.fromJson(Map<String, dynamic> json) {
+    final active = (json['activePlayers'] as List)
+        .map((n) => LudoPlayer.values.firstWhere((p) => p.name == n))
+        .toList();
+    final types = (json['playerTypes'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(
+        LudoPlayer.values.firstWhere((p) => p.name == k),
+        LudoPlayerType.values.firstWhere((t) => t.name == v),
+      ),
+    );
+    final names = (json['playerNames'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(
+        LudoPlayer.values.firstWhere((p) => p.name == k),
+        v as String,
+      ),
+    );
+    final controller = LudoGameController(
+      humanCount: json['humanCount'] as int,
+      botCount: json['botCount'] as int,
+      activePlayers: active,
+      playerTypes: types,
+      playerNames: names,
+    );
+    controller.allTokens = (json['tokens'] as List).map((t) {
+      final m = t as Map<String, dynamic>;
+      return LudoToken(
+        id: m['id'] as int,
+        player: LudoPlayer.values.firstWhere((p) => p.name == m['player']),
+        step: m['step'] as int,
+      );
+    }).toList();
+    controller.playerDice = (json['playerDice'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(
+        LudoPlayer.values.firstWhere((p) => p.name == k),
+        v as int,
+      ),
+    );
+    controller._currentPlayerIndex = (json['currentPlayerIndex'] as int).clamp(0, active.length - 1);
+    controller._currentDice = json['currentDice'] as int?;
+    controller._canRoll = json['canRoll'] as bool;
+    controller._consecutiveSixes = json['consecutiveSixes'] as int;
+    controller._finishedRankings = (json['finishedRankings'] as List)
+        .map((n) => LudoPlayer.values.firstWhere((p) => p.name == n))
+        .toList();
+    controller._isGameOver = json['isGameOver'] as bool;
+    final winnerName = json['winner'] as String?;
+    controller._winner = winnerName == null
+        ? null
+        : LudoPlayer.values.firstWhere((p) => p.name == winnerName);
+    if (!controller._canRoll && controller._currentDice != null && !controller._isGameOver) {
+      controller._movableTokens = controller._computeMovableTokens(
+        controller.currentPlayer,
+        controller._currentDice!,
+      );
+    }
+    return controller;
   }
 
   @override

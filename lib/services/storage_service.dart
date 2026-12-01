@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class StorageService {
   static const String _keyThemeMode = 'ludo_theme_mode';
   static const String _keyHapticFeedback = 'ludo_haptic_feedback';
   static const String _keySoundEnabled = 'ludo_sound_enabled';
+  static const String _keySavedGame = 'ludo_saved_game';
 
   static Future<ThemeMode> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
@@ -44,5 +46,30 @@ class StorageService {
   static Future<void> setSoundEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keySoundEnabled, enabled);
+  }
+
+  static Future<void> saveGameState(Map<String, dynamic> state) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keySavedGame, jsonEncode(state));
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> loadGameState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_keySavedGame);
+      if (raw == null || raw.isEmpty) return null;
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearGameState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_keySavedGame);
+    } catch (_) {}
   }
 }
