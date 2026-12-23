@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../../logic/ludo_game_controller.dart';
 import '../../../../models/ludo_models.dart';
 import '../../../../services/storage_service.dart';
@@ -101,7 +100,6 @@ class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
@@ -143,7 +141,7 @@ class _HomeViewState extends State<HomeView> {
                       const Spacer(),
                       Center(
                         child: Text(
-                          l10n.appTitle,
+                          'Ludo',
                           style: TextStyle(
                             fontSize: 58,
                             fontWeight: FontWeight.w900,
@@ -165,7 +163,7 @@ class _HomeViewState extends State<HomeView> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              l10n.humans,
+                              'HUMANS',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
@@ -214,7 +212,7 @@ class _HomeViewState extends State<HomeView> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              l10n.bots,
+                              'BOTS',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
@@ -288,7 +286,7 @@ class _HomeViewState extends State<HomeView> {
                         bevelColor: colors.mintBevel,
                         onPressed: _startMatch,
                         child: Text(
-                          l10n.play,
+                          'Play',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -308,7 +306,7 @@ class _HomeViewState extends State<HomeView> {
                           );
                         },
                         child: Text(
-                          l10n.settings,
+                          'Settings',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -460,7 +458,6 @@ class _GameSetupDialogState extends State<_GameSetupDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l10n = AppLocalizations.of(context)!;
     final total = widget.humanCount + widget.botCount;
     final activeSet = _currentSets[_selectedSetIndex];
 
@@ -479,7 +476,7 @@ class _GameSetupDialogState extends State<_GameSetupDialog> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    l10n.gameSetup,
+                    'Game Setup',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
@@ -496,7 +493,7 @@ class _GameSetupDialogState extends State<_GameSetupDialog> {
               ),
               const SizedBox(height: 16),
               Text(
-                l10n.colors,
+                'Colors',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -546,7 +543,7 @@ class _GameSetupDialogState extends State<_GameSetupDialog> {
                 _buildSetButton(0, _fourPlayerSets[0], colors),
               const SizedBox(height: 16),
               Text(
-                l10n.players,
+                'Players',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -650,7 +647,7 @@ class _GameSetupDialogState extends State<_GameSetupDialog> {
                 bevelColor: colors.mintBevel,
                 onPressed: _onStart,
                 child: Text(
-                  l10n.startGame,
+                  'Start Game',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,

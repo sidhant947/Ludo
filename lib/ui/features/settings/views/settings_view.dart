@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../../main.dart';
 import '../../../../services/audio_service.dart';
 import '../../../../services/haptic_service.dart';
@@ -53,7 +52,6 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
@@ -68,7 +66,7 @@ class _SettingsViewState extends State<SettingsView> {
           ),
         ),
         title: Text(
-          l10n.settings,
+          'Settings',
           style: TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 24,
@@ -107,7 +105,7 @@ class _SettingsViewState extends State<SettingsView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l10n.themeSkin,
+                                'Theme / Skin',
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
@@ -116,7 +114,7 @@ class _SettingsViewState extends State<SettingsView> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                l10n.themeSubtitle,
+                                'Select app appearance mode',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
@@ -133,7 +131,7 @@ class _SettingsViewState extends State<SettingsView> {
                       children: [
                         Expanded(
                           child: _buildThemeOption(
-                            label: l10n.light,
+                            label: 'Light',
                             icon: Icons.light_mode_rounded,
                             mode: ThemeMode.light,
                             colors: colors,
@@ -142,7 +140,7 @@ class _SettingsViewState extends State<SettingsView> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildThemeOption(
-                            label: l10n.dark,
+                            label: 'Dark',
                             icon: Icons.dark_mode_rounded,
                             mode: ThemeMode.dark,
                             colors: colors,
@@ -151,7 +149,7 @@ class _SettingsViewState extends State<SettingsView> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildThemeOption(
-                            label: l10n.system,
+                            label: 'System',
                             icon: Icons.brightness_auto_rounded,
                             mode: ThemeMode.system,
                             colors: colors,
@@ -185,7 +183,7 @@ class _SettingsViewState extends State<SettingsView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.hapticFeedback,
+                            'Haptic Feedback',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -194,7 +192,7 @@ class _SettingsViewState extends State<SettingsView> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            l10n.hapticSubtitle,
+                            'Vibrate on dice, moves & taps',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -213,7 +211,7 @@ class _SettingsViewState extends State<SettingsView> {
                       elevation: 3,
                       onPressed: () => _toggleHaptics(!_hapticEnabled),
                       child: Text(
-                        _hapticEnabled ? l10n.on : l10n.off,
+                        _hapticEnabled ? 'ON' : 'OFF',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
@@ -247,7 +245,7 @@ class _SettingsViewState extends State<SettingsView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.sound,
+                            'Sound',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -256,7 +254,7 @@ class _SettingsViewState extends State<SettingsView> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            l10n.soundSubtitle,
+                            'Music and dice audio',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -275,7 +273,7 @@ class _SettingsViewState extends State<SettingsView> {
                       elevation: 3,
                       onPressed: () => _toggleSound(!_soundEnabled),
                       child: Text(
-                        _soundEnabled ? l10n.on : l10n.off,
+                        _soundEnabled ? 'ON' : 'OFF',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,

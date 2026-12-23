@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../../logic/ludo_game_controller.dart';
 import '../../../../models/ludo_models.dart';
 import '../../../../services/audio_service.dart';
@@ -92,7 +91,6 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
       barrierDismissible: false,
       builder: (dialogContext) {
         final colors = dialogContext.colors;
-        final l10n = AppLocalizations.of(dialogContext)!;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -132,7 +130,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    l10n.playerTakesFirst(_controller.getPlayerName(winner, l10n)),
+                    '${_controller.getPlayerName(winner)} Takes #1!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24,
@@ -142,7 +140,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    l10n.matchStandings,
+                    'Match Standings',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -154,7 +152,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                   ...List.generate(rankings.length, (index) {
                     final player = rankings[index];
                     final isLoss = index == rankings.length - 1;
-                    final rankText = isLoss ? l10n.rankLoss : l10n.rankPosition(index + 1);
+                    final rankText = isLoss ? 'Loss' : '#${index + 1}';
                     final isBot = _controller.playerTypes[player] == LudoPlayerType.bot;
 
                     final Color badgeBg;
@@ -224,7 +222,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              isBot ? l10n.playerNameWithBot(_controller.getPlayerName(player, l10n)) : _controller.getPlayerName(player, l10n),
+                              isBot ? '${_controller.getPlayerName(player)} (Bot)' : _controller.getPlayerName(player),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -254,7 +252,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                       _controller.resetGame();
                     },
                     child: Text(
-                      l10n.playAgain,
+                      'Play Again',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         color: winner.textColor,
@@ -272,7 +270,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
                       Navigator.pop(context);
                     },
                     child: Text(
-                      l10n.home,
+                      'Home',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: colors.text,
@@ -355,8 +353,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
       return SizedBox(width: width, height: 50);
     }
 
-    final l10n = AppLocalizations.of(context);
-    final playerName = _controller.getPlayerName(player, l10n);
+    final playerName = _controller.getPlayerName(player);
     final isLeft = player == LudoPlayer.green || player == LudoPlayer.red;
 
     final hasFinished = _controller.hasPlayerFinished(player);
@@ -375,7 +372,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
             Icon(Icons.emoji_events_rounded, size: 16, color: player.color),
             const SizedBox(width: 4),
             Text(
-              l10n?.rankPosition(rankIdx + 1) ?? '#${rankIdx + 1}',
+              '#${rankIdx + 1}',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
@@ -562,6 +559,8 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
     final isCurrent = widget.isCurrent;
     final player = widget.player;
 
+    final isSixBonus = isCurrent && !widget.isRolling && !widget.canRoll && widget.value == 6;
+
     final diceWidget = Container(
       width: 48,
       height: 48,
@@ -570,9 +569,11 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: isCurrent ? player.bevelColor.withValues(alpha: 0.4) : colors.bevel.withValues(alpha: 0.5),
-            offset: const Offset(0, 3),
-            blurRadius: isCurrent ? 5 : 2,
+            color: isSixBonus
+                ? const Color(0xFFFFC800).withValues(alpha: 0.75)
+                : (isCurrent ? player.bevelColor.withValues(alpha: 0.4) : colors.bevel.withValues(alpha: 0.5)),
+            offset: Offset(0, isSixBonus ? 0 : 3),
+            blurRadius: isSixBonus ? 12 : (isCurrent ? 5 : 2),
           ),
         ],
       ),
@@ -582,8 +583,8 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
           color: isCurrent ? player.color : colors.diceInactive,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isCurrent ? Colors.white : colors.border,
-            width: 1.5,
+            color: isSixBonus ? const Color(0xFFFFD700) : (isCurrent ? Colors.white : colors.border),
+            width: isSixBonus ? 2.5 : 1.5,
           ),
         ),
         child: Center(
@@ -616,20 +617,47 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
             offsetY = -5.0 * t;
           } else if (_settleController.isAnimating) {
             final settleCurve = Curves.easeOutBack.transform(_settleController.value);
-            scale = 1.0 + ((1.0 - settleCurve) * 0.22);
+            scale = 1.0 + ((1.0 - settleCurve) * (isSixBonus ? 0.36 : 0.22));
           } else if (widget.canRoll) {
             scale = 1.0 + (widget.pulseAnimation.value * 0.12);
           }
 
-          return Transform.translate(
-            offset: Offset(0, offsetY),
-            child: Transform.rotate(
-              angle: rotation,
-              child: Transform.scale(
-                scale: scale,
-                child: diceWidget,
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Transform.translate(
+                offset: Offset(0, offsetY),
+                child: Transform.rotate(
+                  angle: rotation,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: diceWidget,
+                  ),
+                ),
               ),
-            ),
+              if (isSixBonus)
+                Positioned(
+                  top: -10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFC800),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                    child: const Text(
+                      'BONUS',
+                      style: TextStyle(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF4A3B00),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),

@@ -20,8 +20,14 @@ class LudoBoardWidget extends StatefulWidget {
   State<LudoBoardWidget> createState() => _LudoBoardWidgetState();
 }
 
-class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProviderStateMixin {
+class _LudoBoardWidgetState extends State<LudoBoardWidget> with TickerProviderStateMixin {
   late AnimationController _animController;
+  late AnimationController _hopController;
+  late AnimationController _effectController;
+  int _lastEffectId = 0;
+  LudoBoardEffect? _activeEffect;
+  LudoToken? _lastMovingToken;
+  int? _lastMovingStep;
 
   @override
   void initState() {
@@ -30,11 +36,51 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProv
       vsync: this,
       duration: const Duration(milliseconds: 750),
     )..repeat(reverse: true);
+    _hopController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 165),
+    );
+    _effectController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+    );
+    widget.controller.addListener(_onControllerChanged);
+  }
+
+  void _onControllerChanged() {
+    final moving = widget.controller.movingToken;
+    if (moving != null && (moving != _lastMovingToken || moving.step != _lastMovingStep)) {
+      _lastMovingToken = moving;
+      _lastMovingStep = moving.step;
+      _hopController.forward(from: 0.0);
+    } else if (moving == null) {
+      _lastMovingToken = null;
+      _lastMovingStep = null;
+    }
+
+    final effect = widget.controller.lastEffect;
+    if (effect != null && effect.id != _lastEffectId) {
+      _lastEffectId = effect.id;
+      _activeEffect = effect;
+      _effectController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant LudoBoardWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     _animController.dispose();
+    _hopController.dispose();
+    _effectController.dispose();
     super.dispose();
   }
 
@@ -65,65 +111,137 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProv
         final cellSize = size / 15.0;
         final yardSize = 6 * cellSize;
 
-        return _UnclippedHitTestBox(
-          width: size,
-          height: size,
-          overflow: cellSize,
-          child: _OverflowStack(
-            clipBehavior: Clip.none,
+        return AnimatedBuilder(
+          animation: _effectController,
+          builder: (context, child) {
+            double shakeX = 0;
+            double shakeY = 0;
+            final effect = _activeEffect;
+            if (effect != null &&
+                _effectController.isAnimating &&
+                (effect.type == LudoEffectType.capture || effect.type == LudoEffectType.threeSixes)) {
+              final t = _effectController.value;
+              final amp = (1.0 - t) * (effect.type == LudoEffectType.capture ? 5.5 : 4.0);
+              shakeX = math.sin(t * math.pi * 6) * amp;
+              shakeY = math.cos(t * math.pi * 5) * amp * 0.4;
+            }
+            return Transform.translate(
+              offset: Offset(shakeX, shakeY),
+              child: child,
+            );
+          },
+          child: _UnclippedHitTestBox(
+            width: size,
+            height: size,
             overflow: cellSize,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _LudoBoardPainter(
-                    cellSize: cellSize,
-                    activePlayers: widget.controller.activePlayers,
-                    colors: widget.colors,
+            child: _OverflowStack(
+              clipBehavior: Clip.none,
+              overflow: cellSize,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _LudoBoardPainter(
+                      cellSize: cellSize,
+                      activePlayers: widget.controller.activePlayers,
+                      colors: widget.colors,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                width: yardSize,
-                height: yardSize,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _handleYardTap(LudoPlayer.green),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  width: yardSize,
+                  height: yardSize,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => _handleYardTap(LudoPlayer.green),
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                width: yardSize,
-                height: yardSize,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _handleYardTap(LudoPlayer.yellow),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  width: yardSize,
+                  height: yardSize,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => _handleYardTap(LudoPlayer.yellow),
+                  ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                bottom: 0,
-                width: yardSize,
-                height: yardSize,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _handleYardTap(LudoPlayer.red),
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  width: yardSize,
+                  height: yardSize,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => _handleYardTap(LudoPlayer.red),
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                width: yardSize,
-                height: yardSize,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _handleYardTap(LudoPlayer.blue),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  width: yardSize,
+                  height: yardSize,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => _handleYardTap(LudoPlayer.blue),
+                  ),
                 ),
-              ),
-              ..._buildTokenWidgets(size, cellSize),
-            ],
+                ..._buildTokenWidgets(size, cellSize),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _effectController,
+                      builder: (context, _) {
+                        final effect = _activeEffect;
+                        if (effect == null || !_effectController.isAnimating) {
+                          return const SizedBox.shrink();
+                        }
+                        if (effect.type == LudoEffectType.threeSixes) {
+                          final t = _effectController.value;
+                          final opacity = (1.0 - t).clamp(0.0, 1.0);
+                          return Center(
+                            child: Opacity(
+                              opacity: opacity,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: effect.player.color,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.white, width: 2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.28),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  '3×6! Turn lost',
+                                  style: TextStyle(
+                                    color: effect.player.textColor,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return CustomPaint(
+                          painter: _BoardEffectsPainter(
+                            effect: effect,
+                            progress: _effectController.value,
+                            cellSize: cellSize,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -197,19 +315,26 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with SingleTickerProv
               } : null,
               behavior: HitTestBehavior.opaque,
               child: AnimatedBuilder(
-                animation: _animController,
+                animation: isLifted
+                    ? Listenable.merge([_animController, _hopController])
+                    : _animController,
                 builder: (context, child) {
+                  final hop = isLifted ? math.sin(_hopController.value * math.pi) : 0.0;
                   final scale = isLifted
-                      ? 1.22
-                      : (canMove ? 1.0 + (_animController.value * 0.12) : 1.0);
-                  return Transform.scale(
-                    scale: scale,
-                    child: _TokenVisual(
-                      token: token,
-                      isMovable: canMove,
-                      isLifted: isLifted,
-                      width: tokenWidth,
-                      height: tokenHeight,
+                      ? 1.15 + (hop * 0.16)
+                      : (canMove ? 1.0 + (_animController.value * 0.14) : 1.0);
+                  return Transform.translate(
+                    offset: Offset(0, -cellSize * 0.24 * hop),
+                    child: Transform.scale(
+                      scale: scale,
+                      child: _TokenVisual(
+                        token: token,
+                        isMovable: canMove,
+                        isLifted: isLifted,
+                        pulse: canMove ? _animController.value : 0.0,
+                        width: tokenWidth,
+                        height: tokenHeight,
+                      ),
                     ),
                   );
                 },
@@ -229,6 +354,7 @@ class _TokenVisual extends StatelessWidget {
     required this.token,
     required this.isMovable,
     this.isLifted = false,
+    this.pulse = 0.0,
     required this.width,
     required this.height,
   });
@@ -236,6 +362,7 @@ class _TokenVisual extends StatelessWidget {
   final LudoToken token;
   final bool isMovable;
   final bool isLifted;
+  final double pulse;
   final double width;
   final double height;
 
@@ -252,6 +379,7 @@ class _TokenVisual extends StatelessWidget {
           bevelColor: player.bevelColor,
           isMovable: isMovable,
           isLifted: isLifted,
+          pulse: pulse,
         ),
       ),
     );
@@ -264,12 +392,14 @@ class _PinPainter extends CustomPainter {
     required this.bevelColor,
     required this.isMovable,
     this.isLifted = false,
+    this.pulse = 0.0,
   });
 
   final Color color;
   final Color bevelColor;
   final bool isMovable;
   final bool isLifted;
+  final double pulse;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -302,6 +432,19 @@ class _PinPainter extends CustomPainter {
       return p;
     }
 
+    if (isMovable) {
+      final haloRadius = r + 3.0 + (pulse * 2.8);
+      final haloPaint = Paint()
+        ..color = color.withValues(alpha: 0.28 + (pulse * 0.12));
+      canvas.drawCircle(Offset(cx, cy), haloRadius, haloPaint);
+
+      final ringPaint = Paint()
+        ..color = bevelColor.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8;
+      canvas.drawCircle(Offset(cx, cy), r + 2.2 + (pulse * 1.8), ringPaint);
+    }
+
     final shadowOffsetY = isLifted ? 5.2 : 2.5;
     final shadowPath = createPinPath(shadowOffsetY);
     final shadowPaint = Paint()..color = isLifted ? bevelColor.withValues(alpha: 0.55) : bevelColor;
@@ -325,7 +468,9 @@ class _PinPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PinPainter oldDelegate) {
     return oldDelegate.color != color ||
-        oldDelegate.isMovable != isMovable;
+        oldDelegate.isMovable != isMovable ||
+        oldDelegate.isLifted != isLifted ||
+        oldDelegate.pulse != pulse;
   }
 }
 
@@ -527,6 +672,75 @@ class _LudoBoardPainter extends CustomPainter {
     return oldDelegate.cellSize != cellSize ||
         oldDelegate.activePlayers != activePlayers ||
         oldDelegate.colors != colors;
+  }
+}
+
+class _BoardEffectsPainter extends CustomPainter {
+  _BoardEffectsPainter({
+    required this.effect,
+    required this.progress,
+    required this.cellSize,
+  });
+
+  final LudoBoardEffect effect;
+  final double progress;
+  final double cellSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final coord = effect.coord;
+    if (coord == null) return;
+    final center = Offset((coord.$1 + 0.5) * cellSize, (coord.$2 + 0.5) * cellSize);
+    final fade = (1.0 - progress).clamp(0.0, 1.0);
+
+    switch (effect.type) {
+      case LudoEffectType.capture:
+        final ringRadius = cellSize * (0.4 + progress * 1.15);
+        final ringPaint = Paint()
+          ..color = effect.player.color.withValues(alpha: fade * 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0 * fade + 1.0;
+        canvas.drawCircle(center, ringRadius, ringPaint);
+
+        for (int i = 0; i < 8; i++) {
+          final angle = (i * math.pi) / 4;
+          final dist = cellSize * (0.3 + progress * 0.95);
+          final pos = center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
+          final dotPaint = Paint()..color = effect.player.color.withValues(alpha: fade);
+          canvas.drawCircle(pos, cellSize * 0.11 * fade, dotPaint);
+        }
+      case LudoEffectType.homeGoal:
+        final confettiColors = [
+          LudoPlayer.red.color,
+          LudoPlayer.green.color,
+          LudoPlayer.yellow.color,
+          LudoPlayer.blue.color,
+          Colors.white,
+        ];
+        for (int i = 0; i < 12; i++) {
+          final angle = (i * math.pi * 2) / 12 + 0.2;
+          final dist = cellSize * (0.25 + progress * 1.7);
+          final gravity = progress * progress * cellSize * 0.45;
+          final pos = center + Offset(math.cos(angle) * dist, math.sin(angle) * dist + gravity);
+          final pPaint = Paint()
+            ..color = confettiColors[i % confettiColors.length].withValues(alpha: fade);
+          canvas.drawCircle(pos, cellSize * (0.14 - progress * 0.05), pPaint);
+        }
+      case LudoEffectType.safeLanding:
+        final ringRadius = cellSize * (0.35 + progress * 0.75);
+        final ringPaint = Paint()
+          ..color = const Color(0xFFFFC800).withValues(alpha: fade * 0.8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * fade + 0.8;
+        canvas.drawCircle(center, ringRadius, ringPaint);
+      case LudoEffectType.threeSixes:
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BoardEffectsPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.effect.id != effect.id;
   }
 }
 

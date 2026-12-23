@@ -1,11 +1,26 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
-import '../l10n/app_localizations.dart';
 import '../models/ludo_models.dart';
 import '../services/audio_service.dart';
 import '../services/haptic_service.dart';
 import '../services/storage_service.dart';
+
+enum LudoEffectType { capture, homeGoal, safeLanding, threeSixes }
+
+class LudoBoardEffect {
+  const LudoBoardEffect({
+    required this.id,
+    required this.type,
+    required this.player,
+    this.coord,
+  });
+
+  final int id;
+  final LudoEffectType type;
+  final LudoPlayer player;
+  final (double, double)? coord;
+}
 
 class LudoGameController extends ChangeNotifier {
   LudoGameController({
@@ -50,6 +65,8 @@ class LudoGameController extends ChangeNotifier {
   bool _isGameOver = false;
   List<LudoPlayer> _finishedRankings = [];
   bool _isDisposed = false;
+  int _effectId = 0;
+  LudoBoardEffect? _lastEffect;
 
   LudoPlayer get currentPlayer => activePlayers[_currentPlayerIndex];
   LudoPlayerType get currentPlayerType => playerTypes[currentPlayer]!;
@@ -62,16 +79,26 @@ class LudoGameController extends ChangeNotifier {
   LudoPlayer? get winner => _winner;
   bool get isGameOver => _isGameOver;
   List<LudoPlayer> get rankings => List.unmodifiable(_finishedRankings);
+  LudoBoardEffect? get lastEffect => _lastEffect;
   bool hasPlayerFinished(LudoPlayer player) => _finishedRankings.contains(player);
+
+  void _emitEffect(LudoEffectType type, LudoPlayer player, [(double, double)? coord]) {
+    _lastEffect = LudoBoardEffect(
+      id: ++_effectId,
+      type: type,
+      player: player,
+      coord: coord,
+    );
+  }
 
   int getDiceFor(LudoPlayer player) => playerDice[player] ?? 1;
 
-  String getPlayerName(LudoPlayer player, [AppLocalizations? l10n]) {
+  String getPlayerName(LudoPlayer player) {
     final custom = playerNames[player];
     if (custom != null && custom.trim().isNotEmpty) {
       return custom.trim();
     }
-    return l10n != null ? player.localizedName(l10n) : player.name;
+    return player.name;
   }
 
   void _initGame(
@@ -190,6 +217,7 @@ class LudoGameController extends ChangeNotifier {
       _consecutiveSixes++;
       if (_consecutiveSixes >= 3) {
         _consecutiveSixes = 0;
+        _emitEffect(LudoEffectType.threeSixes, currentPlayer);
         _passTurn();
         return;
       }
@@ -222,12 +250,10 @@ class LudoGameController extends ChangeNotifier {
     final tokens = getTokensFor(player);
     final valid = <LudoToken>[];
 
-    bool addedYardToken = false;
     for (final token in tokens) {
       if (token.isAtYard) {
-        if (dice == 6 && !addedYardToken) {
+        if (dice == 6) {
           valid.add(token);
-          addedYardToken = true;
         }
       } else if (!token.isHome) {
         if (token.step + dice <= 56) {
@@ -270,6 +296,7 @@ class LudoGameController extends ChangeNotifier {
       }
 
       if (token.step == 56) {
+        _emitEffect(LudoEffectType.homeGoal, token.player, token.getPosition());
         if (_hasPlayerWon(token.player)) {
           HapticService.vibrate();
           _recordPlayerFinished(token.player);
@@ -295,11 +322,14 @@ class LudoGameController extends ChangeNotifier {
             for (final opp in opponents) {
               opp.step = -1;
             }
+            _emitEffect(LudoEffectType.capture, token.player, token.getPosition());
             bonusTurn = true;
             HapticService.heavy();
             notifyListeners();
             await Future.delayed(const Duration(milliseconds: 260));
           }
+        } else {
+          _emitEffect(LudoEffectType.safeLanding, token.player, token.getPosition());
         }
       }
       if (dice == 6) {
