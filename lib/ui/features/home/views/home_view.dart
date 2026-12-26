@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/tangible_widgets.dart';
 import '../../game/ludo/ludo_game_screen.dart';
 import '../../settings/views/settings_view.dart';
+import '../../statistics/views/statistics_view.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -295,24 +296,54 @@ class _HomeViewState extends State<HomeView> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      TangibleButton(
-                        height: 52,
-                        color: colors.sky,
-                        bevelColor: colors.skyBevel,
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const SettingsView()),
-                          );
-                        },
-                        child: Text(
-                          'Settings',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: colors.skyText,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TangibleButton(
+                              height: 52,
+                              padding: EdgeInsets.zero,
+                              color: colors.peach,
+                              bevelColor: colors.peachBevel,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => const StatisticsView()),
+                                );
+                              },
+                              child: Text(
+                                'Statistics',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.peachText,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TangibleButton(
+                              height: 52,
+                              padding: EdgeInsets.zero,
+                              color: colors.sky,
+                              bevelColor: colors.skyBevel,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => const SettingsView()),
+                                );
+                              },
+                              child: Text(
+                                'Settings',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.skyText,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                     ],

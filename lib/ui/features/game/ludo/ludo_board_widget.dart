@@ -320,13 +320,18 @@ class _LudoBoardWidgetState extends State<LudoBoardWidget> with TickerProviderSt
                     : _animController,
                 builder: (context, child) {
                   final hop = isLifted ? math.sin(_hopController.value * math.pi) : 0.0;
-                  final scale = isLifted
-                      ? 1.15 + (hop * 0.16)
+                  final scaleX = isLifted
+                      ? 1.15 - (hop * 0.08)
+                      : (canMove ? 1.0 + (_animController.value * 0.14) : 1.0);
+                  final scaleY = isLifted
+                      ? 1.15 + (hop * 0.18)
                       : (canMove ? 1.0 + (_animController.value * 0.14) : 1.0);
                   return Transform.translate(
                     offset: Offset(0, -cellSize * 0.24 * hop),
                     child: Transform.scale(
-                      scale: scale,
+                      scaleX: scaleX,
+                      scaleY: scaleY,
+                      alignment: Alignment.bottomCenter,
                       child: _TokenVisual(
                         token: token,
                         isMovable: canMove,

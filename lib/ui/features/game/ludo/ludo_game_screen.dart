@@ -303,6 +303,32 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
             ),
           ),
         ),
+        actions: [
+          if (_controller.allHumansFinished && !_controller.isGameOver)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: TangibleButton(
+                  width: 110,
+                  height: 40,
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(14),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  color: colors.peach,
+                  bevelColor: colors.peachBevel,
+                  onPressed: _controller.endGame,
+                  child: Text(
+                    'End Game',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors.peachText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
         body: SafeArea(
           child: LayoutBuilder(
@@ -427,6 +453,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> with SingleTickerProvid
       isCurrent: isCurrent,
       canRoll: canRoll,
       isRolling: isRollingNow,
+      isDoubleSixRisk: isCurrent && _controller.consecutiveSixes == 2 && canRoll,
       colors: colors,
       pulseAnimation: _pulseController,
       onTap: canRoll ? () => _controller.rollDice() : null,
@@ -495,6 +522,7 @@ class _DiceButton extends StatefulWidget {
     required this.isCurrent,
     required this.canRoll,
     required this.isRolling,
+    this.isDoubleSixRisk = false,
     required this.colors,
     required this.pulseAnimation,
     required this.onTap,
@@ -505,6 +533,7 @@ class _DiceButton extends StatefulWidget {
   final bool isCurrent;
   final bool canRoll;
   final bool isRolling;
+  final bool isDoubleSixRisk;
   final AppColors colors;
   final Animation<double> pulseAnimation;
   final VoidCallback? onTap;
@@ -560,6 +589,7 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
     final player = widget.player;
 
     final isSixBonus = isCurrent && !widget.isRolling && !widget.canRoll && widget.value == 6;
+    final isWarning = widget.isDoubleSixRisk;
 
     final diceWidget = Container(
       width: 48,
@@ -569,11 +599,13 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: isSixBonus
-                ? const Color(0xFFFFC800).withValues(alpha: 0.75)
-                : (isCurrent ? player.bevelColor.withValues(alpha: 0.4) : colors.bevel.withValues(alpha: 0.5)),
-            offset: Offset(0, isSixBonus ? 0 : 3),
-            blurRadius: isSixBonus ? 12 : (isCurrent ? 5 : 2),
+            color: isWarning
+                ? colors.peachBevel.withValues(alpha: 0.85)
+                : (isSixBonus
+                    ? const Color(0xFFFFC800).withValues(alpha: 0.75)
+                    : (isCurrent ? player.bevelColor.withValues(alpha: 0.4) : colors.bevel.withValues(alpha: 0.5))),
+            offset: Offset(0, (isSixBonus || isWarning) ? 0 : 3),
+            blurRadius: (isSixBonus || isWarning) ? 12 : (isCurrent ? 5 : 2),
           ),
         ],
       ),
@@ -583,8 +615,10 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
           color: isCurrent ? player.color : colors.diceInactive,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSixBonus ? const Color(0xFFFFD700) : (isCurrent ? Colors.white : colors.border),
-            width: isSixBonus ? 2.5 : 1.5,
+            color: isWarning
+                ? colors.peach
+                : (isSixBonus ? const Color(0xFFFFD700) : (isCurrent ? Colors.white : colors.border)),
+            width: (isSixBonus || isWarning) ? 2.5 : 1.5,
           ),
         ),
         child: Center(
@@ -636,22 +670,22 @@ class _DiceButtonState extends State<_DiceButton> with TickerProviderStateMixin 
                   ),
                 ),
               ),
-              if (isSixBonus)
+              if (isSixBonus || isWarning)
                 Positioned(
                   top: -10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFC800),
+                      color: isWarning ? colors.peach : const Color(0xFFFFC800),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: Colors.white, width: 1),
                     ),
-                    child: const Text(
-                      'BONUS',
+                    child: Text(
+                      isWarning ? '2×6!' : 'BONUS',
                       style: TextStyle(
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF4A3B00),
+                        color: isWarning ? colors.peachText : const Color(0xFF4A3B00),
                         letterSpacing: 0.4,
                       ),
                     ),

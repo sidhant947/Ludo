@@ -75,12 +75,17 @@ class LudoGameController extends ChangeNotifier {
   bool get isMoving => _isMoving;
   LudoToken? get movingToken => _movingToken;
   bool get canRoll => _canRoll;
+  int get consecutiveSixes => _consecutiveSixes;
   List<LudoToken> get movableTokens => _movableTokens;
   LudoPlayer? get winner => _winner;
   bool get isGameOver => _isGameOver;
   List<LudoPlayer> get rankings => List.unmodifiable(_finishedRankings);
   LudoBoardEffect? get lastEffect => _lastEffect;
   bool hasPlayerFinished(LudoPlayer player) => _finishedRankings.contains(player);
+  bool get allHumansFinished {
+    final humans = activePlayers.where((p) => playerTypes[p] == LudoPlayerType.human);
+    return humans.isNotEmpty && humans.every(hasPlayerFinished);
+  }
 
   void _emitEffect(LudoEffectType type, LudoPlayer player, [(double, double)? coord]) {
     _lastEffect = LudoBoardEffect(
@@ -195,13 +200,14 @@ class LudoGameController extends ChangeNotifier {
     AudioService.playDice();
 
     for (int i = 0; i < 6; i++) {
-      if (_isDisposed) return;
+      if (_isDisposed || _isGameOver) return;
       _currentDice = _random.nextInt(6) + 1;
       playerDice[currentPlayer] = _currentDice!;
       notifyListeners();
       HapticService.selection();
       await Future.delayed(const Duration(milliseconds: 65));
     }
+    if (_isDisposed || _isGameOver) return;
 
     _currentDice = _random.nextInt(6) + 1;
     playerDice[currentPlayer] = _currentDice!;
@@ -230,17 +236,17 @@ class LudoGameController extends ChangeNotifier {
 
     if (_movableTokens.isEmpty) {
       await Future.delayed(const Duration(milliseconds: 700));
-      if (!_isDisposed) {
+      if (!_isDisposed && !_isGameOver) {
         _passTurn();
       }
     } else if (currentPlayerType == LudoPlayerType.bot) {
       await Future.delayed(const Duration(milliseconds: 550));
-      if (!_isDisposed) {
+      if (!_isDisposed && !_isGameOver) {
         _handleBotMove();
       }
     } else if (_movableTokens.length == 1) {
       await Future.delayed(const Duration(milliseconds: 380));
-      if (!_isDisposed && _movableTokens.length == 1) {
+      if (!_isDisposed && !_isGameOver && _movableTokens.length == 1) {
         moveToken(_movableTokens.first);
       }
     }
@@ -284,7 +290,7 @@ class LudoGameController extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 240));
     } else {
       for (int s = 0; s < dice; s++) {
-        if (_isDisposed) {
+        if (_isDisposed || _isGameOver) {
           _isMoving = false;
           _movingToken = null;
           return;
@@ -297,6 +303,14 @@ class LudoGameController extends ChangeNotifier {
 
       if (token.step == 56) {
         _emitEffect(LudoEffectType.homeGoal, token.player, token.getPosition());
+        HapticService.medium();
+        notifyListeners();
+        await Future.delayed(const Duration(milliseconds: 130));
+        if (_isDisposed || _isGameOver) {
+          _isMoving = false;
+          _movingToken = null;
+          return;
+        }
         if (_hasPlayerWon(token.player)) {
           HapticService.vibrate();
           _recordPlayerFinished(token.player);
@@ -309,7 +323,6 @@ class LudoGameController extends ChangeNotifier {
           _passTurn();
           return;
         }
-        HapticService.medium();
         bonusTurn = true;
       } else if (token.step <= 50) {
         final trackIdx = token.trackIndex;
@@ -319,14 +332,21 @@ class LudoGameController extends ChangeNotifier {
           ).toList();
 
           if (opponents.isNotEmpty) {
-            for (final opp in opponents) {
-              opp.step = -1;
-            }
             _emitEffect(LudoEffectType.capture, token.player, token.getPosition());
             bonusTurn = true;
             HapticService.heavy();
             notifyListeners();
-            await Future.delayed(const Duration(milliseconds: 260));
+            await Future.delayed(const Duration(milliseconds: 120));
+            if (_isDisposed || _isGameOver) {
+              _isMoving = false;
+              _movingToken = null;
+              return;
+            }
+            for (final opp in opponents) {
+              opp.step = -1;
+            }
+            notifyListeners();
+            await Future.delayed(const Duration(milliseconds: 180));
           }
         } else {
           _emitEffect(LudoEffectType.safeLanding, token.player, token.getPosition());
@@ -351,6 +371,19 @@ class LudoGameController extends ChangeNotifier {
     }
   }
 
+  void _completeGame() {
+    _isGameOver = true;
+    _winner = _finishedRankings.first;
+    _canRoll = false;
+    _isRolling = false;
+    _isMoving = false;
+    _movingToken = null;
+    _movableTokens = [];
+    StorageService.recordGameResult(
+      won: _winner != null && playerTypes[_winner] == LudoPlayerType.human,
+    );
+  }
+
   void _recordPlayerFinished(LudoPlayer player) {
     if (_finishedRankings.contains(player)) return;
     _finishedRankings.add(player);
@@ -359,11 +392,7 @@ class LudoGameController extends ChangeNotifier {
         (p) => !_finishedRankings.contains(p),
       );
       _finishedRankings.add(remaining);
-      _isGameOver = true;
-      _winner = _finishedRankings.first;
-      _canRoll = false;
-      _isRolling = false;
-      _movableTokens = [];
+      _completeGame();
     }
   }
 
@@ -430,6 +459,18 @@ class LudoGameController extends ChangeNotifier {
     return allTokens.where((t) => t.player == player).every((t) => t.isHome);
   }
 
+  void endGame() {
+    if (_isGameOver || activePlayers.isEmpty) return;
+    final remaining = activePlayers.where((p) => !_finishedRankings.contains(p)).toList()
+      ..sort((a, b) {
+        int score(LudoPlayer p) => getTokensFor(p).fold(0, (sum, t) => sum + t.step);
+        return score(b).compareTo(score(a));
+      });
+    _finishedRankings.addAll(remaining);
+    _completeGame();
+    notifyListeners();
+  }
+
   void triggerVictory([dynamic rankingOrWinner]) {
     if (_isGameOver || activePlayers.isEmpty) return;
     final List<LudoPlayer> order;
@@ -450,11 +491,7 @@ class LudoGameController extends ChangeNotifier {
       }
     }
     _finishedRankings = order;
-    _isGameOver = true;
-    _winner = order.first;
-    _canRoll = false;
-    _isRolling = false;
-    _movableTokens = [];
+    _completeGame();
     notifyListeners();
   }
 

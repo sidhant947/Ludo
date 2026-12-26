@@ -7,6 +7,8 @@ class StorageService {
   static const String _keyHapticFeedback = 'ludo_haptic_feedback';
   static const String _keySoundEnabled = 'ludo_sound_enabled';
   static const String _keySavedGame = 'ludo_saved_game';
+  static const String _keyGamesPlayed = 'ludo_games_played';
+  static const String _keyGamesWon = 'ludo_games_won';
 
   static Future<ThemeMode> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
@@ -70,6 +72,30 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_keySavedGame);
+    } catch (_) {}
+  }
+
+  static Future<({int played, int won})> getStats() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (
+        played: prefs.getInt(_keyGamesPlayed) ?? 0,
+        won: prefs.getInt(_keyGamesWon) ?? 0,
+      );
+    } catch (_) {
+      return (played: 0, won: 0);
+    }
+  }
+
+  static Future<void> recordGameResult({required bool won}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final played = (prefs.getInt(_keyGamesPlayed) ?? 0) + 1;
+      await prefs.setInt(_keyGamesPlayed, played);
+      if (won) {
+        final wins = (prefs.getInt(_keyGamesWon) ?? 0) + 1;
+        await prefs.setInt(_keyGamesWon, wins);
+      }
     } catch (_) {}
   }
 }
